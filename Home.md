@@ -11,7 +11,6 @@ git clone https://github.com/arriolac/GithubRxJava.git
 ```
 
 * Include Retrofit and RxJava in `app/build.gradle`. 
-* The `RxAndroid` module actually specified `RxJava` as a dependency; however, to ensure that we are using the latest version of `RxJava`, it's best practice to include the latest version of `RxJava` in addition to `RxAndroid`.
 
 ```
 dependencies {
@@ -52,7 +51,7 @@ dependencies {
 ```
 
 
-### Step 2: Create Data Object/s
+### Step 2: Create Data Object
 
 * Create the `GitHubRepo` data object class. This class encapsulates a repository in GitHub (the network response contains more data but we're only interested in a subset of that).
 
@@ -88,6 +87,8 @@ public interface GitHubService {
 ```
 
 * Create the `GitHubClient` class. This will be the object we will interact with to make network calls from the UI-level.
+* When constructing an implementation of `GitHubService` through Retrofit, we need to pass in an `RxJavaCallAdapterFactory` as the call adapter so that network calls can return `Observable` objects (passing a call adapter is needed for any network call that returns a result other than a `Call`).
+* We also need to pass in a `GsonConverterFactory` so that we can use `Gson` as a way to marshall JSON objects to Java objects.
 
 ```
 public class GitHubClient {

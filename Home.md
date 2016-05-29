@@ -15,12 +15,42 @@ git clone https://github.com/arriolac/GithubRxJava.git
 
 ```
 dependencies {
+    compile 'com.squareup.retrofit2:adapter-rxjava:2.0.2'
+    compile 'com.squareup.retrofit2:converter-gson:2.0.2'
     compile 'com.squareup.retrofit2:retrofit:2.0.2'
     compile 'io.reactivex:rxandroid:1.2.0'
     compile 'io.reactivex:rxjava:1.1.5'
 	// ...
 }
 ```
+
+* Specify the `INTERNET` permission in the `AndroidManifest.xml`
+
+```
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          package="com.codepath.githubrxjava">
+
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+        <activity android:name=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>
+```
+
 
 ### Step 2: Create Data Object/s
 
@@ -68,7 +98,12 @@ public class GitHubClient {
     private GitHubService gitHubService;
 
     private GitHubClient() {
-        Retrofit retrofit = new Retrofit.Builder().baseUrl(GITHUB_BASE_URL).build();
+        final Gson gson =
+            new GsonBuilder().setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES).create();
+        final Retrofit retrofit = new Retrofit.Builder().baseUrl(GITHUB_BASE_URL)
+                                                        .addCallAdapterFactory(RxJavaCallAdapterFactory.create())
+                                                        .addConverterFactory(GsonConverterFactory.create(gson))
+                                                        .build();
         gitHubService = retrofit.create(GitHubService.class);
     }
 
@@ -261,6 +296,22 @@ public class GitHubRepoAdapter extends BaseAdapter {
 * Glue everything together in `MainActivity`
 
 ```
+package com.codepath.githubrxjava;
+
+import android.os.Bundle;
+import android.support.v7.app.AppCompatActivity;
+import android.text.TextUtils;
+import android.util.Log;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ListView;
+import java.util.List;
+import rx.Observer;
+import rx.Subscription;
+import rx.android.schedulers.AndroidSchedulers;
+import rx.schedulers.Schedulers;
+
 public class MainActivity extends AppCompatActivity {
 
     private static final String TAG = MainActivity.class.getSimpleName();
@@ -294,20 +345,25 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void getStarredRepos(String username) {
-        subscription = GitHubClient.getInstance().getStarredRepos(username).subscribe(new Observer<List<GitHubRepo>>() {
-            @Override public void onCompleted() {
-                Log.d(TAG, "In onCompleted()");
-            }
+        subscription = GitHubClient.getInstance()
+                                   .getStarredRepos(username)
+                                   .subscribeOn(Schedulers.io())
+                                   .observeOn(AndroidSchedulers.mainThread())
+                                   .subscribe(new Observer<List<GitHubRepo>>() {
+                                       @Override public void onCompleted() {
+                                           Log.d(TAG, "In onCompleted()");
+                                       }
 
-            @Override public void onError(Throwable e) {
-                Log.d(TAG, "In onError()");
-            }
+                                       @Override public void onError(Throwable e) {
+                                           e.printStackTrace();
+                                           Log.d(TAG, "In onError()");
+                                       }
 
-            @Override public void onNext(List<GitHubRepo> gitHubRepos) {
-                Log.d(TAG, "In onNext()");
-                adapter.setGitHubRepos(gitHubRepos);
-            }
-        });
+                                       @Override public void onNext(List<GitHubRepo> gitHubRepos) {
+                                           Log.d(TAG, "In onNext()");
+                                           adapter.setGitHubRepos(gitHubRepos);
+                                       }
+                                   });
     }
 }
 ```

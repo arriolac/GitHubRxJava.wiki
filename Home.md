@@ -10,14 +10,15 @@ In this exercise, we're going to interact with the GitHub API using Retrofit and
 git clone https://github.com/arriolac/GithubRxJava.git
 ```
 
-* Include Retrofit and RxJava in `app/build.gradle`
+* Include Retrofit and RxJava in `app/build.gradle`. 
+* The `RxAndroid` module actually specified `RxJava` as a dependency; however, to ensure that we are using the latest version of `RxJava`, it's best practice to include the latest version of `RxJava` in addition to `RxAndroid`.
 
 ```
 dependencies {
     compile 'com.squareup.retrofit2:retrofit:2.0.2'
     compile 'io.reactivex:rxandroid:1.2.0'
     compile 'io.reactivex:rxjava:1.1.5'
-	...
+	// ...
 }
 ```
 
@@ -83,3 +84,232 @@ public class GitHubClient {
     }
 }
 ```
+
+### Step 4: Set-Up Layouts
+
+* Next, create a simple UI that displays the retrieved repos given an inputted GitHub username.
+
+
+*  `activity_home.xml` - this is the layout for our `Activity`.
+
+```
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <ListView
+        android:id="@+id/list_view_repos"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"/>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/edit_text_username"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="@string/username"/>
+
+        <Button
+            android:id="@+id/button_search"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/search"/>
+
+    </LinearLayout>
+
+</LinearLayout>
+```
+
+* `item_github_repo.xml` - this is the `ListView` item layout for a `GitHub` repo object.
+
+```
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="6dp">
+
+    <TextView
+        android:id="@+id/text_repo_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        tools:text="Cropper"/>
+
+    <TextView
+        android:id="@+id/text_repo_description"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:lines="2"
+        android:ellipsize="end"
+        android:textSize="16sp"
+        android:layout_below="@+id/text_repo_name"
+        tools:text="Android widget for cropping and rotating an image."/>
+
+    <TextView
+        android:id="@+id/text_language"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@+id/text_repo_description"
+        android:layout_alignParentLeft="true"
+        android:textColor="?attr/colorPrimary"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        tools:text="Language: Java"/>
+
+    <TextView
+        android:id="@+id/text_stars"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@+id/text_repo_description"
+        android:layout_alignParentRight="true"
+        android:textColor="?attr/colorAccent"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        tools:text="Stars: 1953"/>
+
+</RelativeLayout>
+```
+
+
+### Step 4: Glue everything together
+
+* Create a `ListAdapter` that we will use to bind `GitHubRepo` data into a `ListView`.
+
+```
+public class GitHubRepoAdapter extends BaseAdapter {
+
+    private List<GitHubRepo> gitHubRepos = new ArrayList<>();
+
+    @Override public int getCount() {
+        return gitHubRepos.size();
+    }
+
+    @Override public GitHubRepo getItem(int position) {
+        if (position < 0 || position >= gitHubRepos.size()) {
+            return null;
+        } else {
+            return gitHubRepos.get(position);
+        }
+    }
+
+    @Override public long getItemId(int position) {
+        return position;
+    }
+
+    @Override public View getView(int position, View convertView, ViewGroup parent) {
+        final View view = (convertView != null ? convertView : createView(parent));
+        final GitHubRepoViewHolder viewHolder = (GitHubRepoViewHolder) view.getTag();
+        viewHolder.setGitHubRepo(getItem(position));
+        return view;
+    }
+
+    public void setGitHubRepos(@Nullable List<GitHubRepo> repos) {
+        if (repos == null) {
+            return;
+        }
+        gitHubRepos.clear();
+        gitHubRepos.addAll(repos);
+        notifyDataSetChanged();
+    }
+
+    private View createView(ViewGroup parent) {
+        final LayoutInflater inflater = LayoutInflater.from(parent.getContext());
+        final View view = inflater.inflate(R.layout.item_github_repo, parent, false);
+        final GitHubRepoViewHolder viewHolder = new GitHubRepoViewHolder(view);
+        view.setTag(viewHolder);
+        return view;
+    }
+
+    private static class GitHubRepoViewHolder {
+
+        private TextView textRepoName;
+        private TextView textRepoDescription;
+        private TextView textLanguage;
+        private TextView textStars;
+
+        public GitHubRepoViewHolder(View view) {
+            textRepoName = (TextView) view.findViewById(R.id.text_repo_name);
+            textRepoDescription = (TextView) view.findViewById(R.id.text_repo_description);
+            textLanguage = (TextView) view.findViewById(R.id.text_language);
+            textStars = (TextView) view.findViewById(R.id.text_stars);
+        }
+
+        public void setGitHubRepo(GitHubRepo gitHubRepo) {
+            textRepoName.setText(gitHubRepo.name);
+            textRepoDescription.setText(gitHubRepo.description);
+            textLanguage.setText("Language: " + gitHubRepo.language);
+            textStars.setText("Stars: " + gitHubRepo.stargazersCount);
+        }
+    }
+}
+```
+
+* Glue everything together in `MainActivity`
+
+```
+public class MainActivity extends AppCompatActivity {
+
+    private static final String TAG = MainActivity.class.getSimpleName();
+    private GitHubRepoAdapter adapter = new GitHubRepoAdapter();
+    private Subscription subscription;
+
+    @Override protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        final ListView listView = (ListView) findViewById(R.id.list_view_repos);
+        listView.setAdapter(adapter);
+
+        final EditText editTextUsername = (EditText) findViewById(R.id.edit_text_username);
+        final Button buttonSearch = (Button) findViewById(R.id.button_search);
+        buttonSearch.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                final String username = editTextUsername.getText().toString();
+                if (!TextUtils.isEmpty(username)) {
+                    getStarredRepos(username);
+                }
+            }
+        });
+    }
+
+    @Override protected void onDestroy() {
+        if (subscription != null && !subscription.isUnsubscribed()) {
+            subscription.unsubscribe();
+        }
+        super.onDestroy();
+    }
+
+    private void getStarredRepos(String username) {
+        subscription = GitHubClient.getInstance().getStarredRepos(username).subscribe(new Observer<List<GitHubRepo>>() {
+            @Override public void onCompleted() {
+                Log.d(TAG, "In onCompleted()");
+            }
+
+            @Override public void onError(Throwable e) {
+                Log.d(TAG, "In onError()");
+            }
+
+            @Override public void onNext(List<GitHubRepo> gitHubRepos) {
+                Log.d(TAG, "In onNext()");
+                adapter.setGitHubRepos(gitHubRepos);
+            }
+        });
+    }
+}
+```
+
+

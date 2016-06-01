@@ -23,34 +23,6 @@ dependencies {
 }
 ```
 
-* Specify the `INTERNET` permission in the `AndroidManifest.xml`
-
-```
-<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-          package="com.codepath.githubrxjava">
-
-    <uses-permission android:name="android.permission.INTERNET"/>
-
-    <application
-        android:allowBackup="true"
-        android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
-        android:supportsRtl="true"
-        android:theme="@style/AppTheme">
-        <activity android:name=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
-        </activity>
-    </application>
-
-</manifest>
-```
-
-
 ### Step 2: Create Data Object
 
 * Create the `GitHubRepo` data object class. This class encapsulates a repository in GitHub (the network response contains more data but we're only interested in a subset of that).
@@ -369,4 +341,7 @@ public class MainActivity extends AppCompatActivity {
 }
 ```
 
+## Bonus
 
+* How can you filter the starred repos by language?
+* How can you cache an Observable so that it returns the previous result rather than making a new network call each time?

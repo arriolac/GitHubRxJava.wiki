@@ -1,5 +1,7 @@
 In this exercise, we're going to interact with the GitHub API using Retrofit and RxJava. Specifically, we will be displaying a list of starred repositories for a given user.
 
+![](https://github.com/arriolac/GitHubRxJava/blob/master/images/screenshot.png)
+
 ## Steps
 
 ### Step 1: Project Set-Up
